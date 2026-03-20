@@ -1,12 +1,12 @@
-import 'package:fitova/features/auth/view/enter_gym_id/widget/snak_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sizer/sizer.dart';
+import '../../../../../core/widgets/snack_bar text_field.dart';
 import '../../sign_in/screen/signin_screen.dart';
-import '../widget/digits_formatter.dart';
+import '../../../../../core/utils/digits_formatter.dart';
 
 class EnterGymId extends StatefulWidget {
   static const String routName = 'EnterGymId';

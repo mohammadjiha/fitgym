@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:openfoodfacts/openfoodfacts.dart';
 
-import 'Controller/food_scan_controller.dart';
+import '../../service/api/food_service.dart';
 
-class FoodScanScreen extends StatelessWidget {
-  static const String routName = 'FoodScanScreen';
-  FoodScanScreen({super.key});
+
+class NutritionScreen extends StatelessWidget {
+  static const String routName = 'NutritionScreen';
+  NutritionScreen({super.key});
 
   final c = Get.put(FoodScanController());
   final _searchCtrl = TextEditingController();

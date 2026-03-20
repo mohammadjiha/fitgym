@@ -6,9 +6,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../../core/widgets/custom_text_field.dart';
 import '../../enter_gym_id/screen/enter_gym_id.dart';
 import '../../reset_password/screen/forget_password.dart';
-import '../wiget/textformfield.dart';
 
 class SignInScreen extends StatefulWidget {
   static const String routName = 'SignInScreen';
@@ -295,7 +295,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                           ),
                           SizedBox(height: 1.h),
-                          AppTextField(
+                          CustomTextField(
                             controller: emailController,
                             hintText: 'Enter email',
                             iconAsset: 'assets/image/sms.png',
@@ -313,7 +313,8 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                           ),
                           SizedBox(height: 1.h),
-                          AppTextField(
+                          CustomTextField
+(
                             controller: passwordController,
                             hintText: 'Password',
                             iconAsset: 'assets/image/lock.png',
