@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
-import '../model/muscle_group.dart';
-import '../widget/worout_card.dart';
+import '../../../service/firebase/model/muscle_group_model.dart' show MuscleGroup;
+import '../widget/workout_card.dart';
+
 
 class WorkOut extends StatefulWidget {
   static const String routName = 'WorkOut';

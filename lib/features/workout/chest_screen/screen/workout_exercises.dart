@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../model/exercise.dart';
+import '../../../../service/firebase/model/exercise_model.dart' show Exercise;
 import '../widget/program_card.dart';
 
 class WorkoutChest extends StatelessWidget {

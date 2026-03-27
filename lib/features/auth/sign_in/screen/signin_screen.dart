@@ -1,12 +1,15 @@
+import 'package:fitova/core/constants/color.dart';
 import 'package:fitova/features/home/screen/home_page_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../../../core/widgets/custom_text_field.dart';
+import '../../../../cache/chchehelper.dart';
+import '../../../../core/constants/cachekey.dart' show CacheKeys;
 import '../../enter_gym_id/screen/enter_gym_id.dart';
 import '../../reset_password/screen/forget_password.dart';
 
@@ -24,33 +27,29 @@ class _SignInScreenState extends State<SignInScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   bool loading = false;
-  bool obscure = true;
+  final _secureStorage = const FlutterSecureStorage();
 
   @override
   void initState() {
     super.initState();
-    _loadGymName();
-    _loadRememberedUser();
+    _loadSavedData();
   }
-  Future<void> _loadRememberedUser() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedRemember = prefs.getBool('rememberMe') ?? false;
+
+  Future<void> _loadSavedData() async {
+    final gymName = CacheHelper.getString(CacheKeys.selectedGymName);
+    final savedRemember = CacheHelper.getBool(CacheKeys.rememberMe) ?? false;
 
     if (savedRemember) {
-      emailController.text = prefs.getString('savedEmail') ?? '';
-      passwordController.text = prefs.getString('savedPassword') ?? '';
+      emailController.text = CacheHelper.getString(CacheKeys.savedEmail) ?? '';
+      passwordController.text =
+          await _secureStorage.read(key: CacheKeys.savedPassword) ?? '';
     }
 
     if (!mounted) return;
     setState(() {
+      _selectedGymName = gymName;
       rememberMe = savedRemember;
     });
-  }
-  Future<void> _loadGymName() async {
-    final prefs = await SharedPreferences.getInstance();
-    final gymName = prefs.getString('selectedGymName');
-    if (!mounted) return;
-    setState(() => _selectedGymName = gymName);
   }
 
   void showGreenSnack(String message) {
@@ -65,7 +64,7 @@ class _SignInScreenState extends State<SignInScreen> {
           width: 100.w,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(15),
-            color: const Color.fromRGBO(148, 246, 8, 1),
+            color: AppColors.kPrimaryGreen,
           ),
           child: Text(
             message,
@@ -81,7 +80,7 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   Future<void> doLogin() async {
-    final  email = emailController.text.trim();
+    final email = emailController.text.trim();
     final pass = passwordController.text;
 
     if (email.isEmpty || pass.isEmpty) {
@@ -92,10 +91,8 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() => loading = true);
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final selectedGymId = prefs.getString('selectedGymId');
+      final selectedGymId = CacheHelper.getString(CacheKeys.selectedGymId);
 
-      // Gym code required
       if (selectedGymId == null || selectedGymId.isEmpty) {
         showGreenSnack('Please enter the gym code first.');
         if (!mounted) return;
@@ -111,13 +108,15 @@ class _SignInScreenState extends State<SignInScreen> {
 
       final uid = cred.user!.uid;
 
-      // 2) Get user document from Firestore
-      final userDoc =
-      await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      // 2) Get user document
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
 
       if (!userDoc.exists) {
         await FirebaseAuth.instance.signOut();
-        throw 'The account is not linked to any data in the system (Firestore users).';
+        throw Exception('The account is not linked to any data in the system.');
       }
 
       final userData = userDoc.data()!;
@@ -128,33 +127,37 @@ class _SignInScreenState extends State<SignInScreen> {
       // 3) Check gym link
       if (userGymId == null || userGymId.isEmpty) {
         await FirebaseAuth.instance.signOut();
-        throw 'This account is not linked to any club.';
+        throw Exception('This account is not linked to any club.');
       }
 
       if (userGymId != selectedGymId) {
         await FirebaseAuth.instance.signOut();
-        throw 'This account does not belong to the current club.';
+        throw Exception('This account does not belong to the current club.');
       }
 
       // 4) Save user info
-      await prefs.setString('userRole', userRole);
-      await prefs.setString('userNumericId', userNumericId);
-      await prefs.setString('userEmail', email);
-      await prefs.setString(
-        'userName',
+      await CacheHelper.setString(CacheKeys.userRole, userRole);
+      await CacheHelper.setString(CacheKeys.userNumericId, userNumericId);
+      await CacheHelper.setString(CacheKeys.userEmail, email);
+      await CacheHelper.setString(
+        CacheKeys.userName,
         (userData['fullName'] ?? 'User').toString(),
       );
-      final prefskeep = await SharedPreferences.getInstance();
 
-      await prefskeep.setBool('rememberMe', rememberMe);
+      // 5) Remember me
+      await CacheHelper.setBool(CacheKeys.rememberMe, rememberMe);
 
       if (rememberMe) {
-        await prefskeep.setString('savedEmail', emailController.text.trim());
-        await prefskeep.setString('savedPassword', passwordController.text);
+        await CacheHelper.setString(CacheKeys.savedEmail, email);
+        await _secureStorage.write(
+          key: CacheKeys.savedPassword,
+          value: passwordController.text,
+        );
       } else {
-        await prefskeep.remove('savedEmail');
-        await prefskeep.remove('savedPassword');
+        await CacheHelper.remove(CacheKeys.savedEmail);
+        await _secureStorage.delete(key: CacheKeys.savedPassword);
       }
+
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed(HomePageScreen.routName);
     } catch (e) {
@@ -168,14 +171,14 @@ class _SignInScreenState extends State<SignInScreen> {
         } else if (e.code == 'invalid-email') {
           msg = 'Invalid email address.';
         } else if (e.code == 'network-request-failed') {
-          msg = 'Connection error. Please check your internet connection.';
+          msg = 'Connection error. Check your internet connection.';
         } else if (e.code == 'too-many-requests') {
           msg = 'Too many attempts. Please try again later.';
         } else {
           msg = e.message ?? msg;
         }
-      } else if (e is String) {
-        msg = e; // our custom errors thrown as String
+      } else if (e is Exception) {
+        msg = e.toString().replaceAll('Exception: ', '');
       }
 
       if (mounted) showGreenSnack(msg);
@@ -196,231 +199,197 @@ class _SignInScreenState extends State<SignInScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: SingleChildScrollView(
-        child: Stack(
-          children: [
-            Container(
-              height: 100.h,
-              width: 100.w,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomLeft,
-                  colors: [
-                    Color.fromRGBO(52, 84, 5, 1),
-                    Color.fromRGBO(47, 78, 4, 1),
-                    Color.fromRGBO(43, 71, 3, 1),
-                    Color.fromRGBO(36, 58, 3, 1),
-                    Color.fromRGBO(34, 55, 3, 1),
-                    Color.fromRGBO(30, 48, 3, 1),
-                    Color.fromRGBO(27, 45, 3, 1),
-                    Color.fromRGBO(16, 26, 3, 1),
-                    Color.fromRGBO(33, 51, 5, 1),
-                    Color.fromRGBO(30, 38, 19, 1),
-                    Color.fromRGBO(30, 38, 19, 1),
-                    Color.fromRGBO(16, 25, 3, 1),
-                    Color.fromRGBO(22, 37, 3, 1),
-                    Color.fromRGBO(34, 55, 3, 1),
-                    Color.fromRGBO(39, 66, 3, 1),
-                  ],
-                ),
-              ),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5.w),
-                child: Column(
+        child: Container(
+          height: 100.h,
+          width: 100.w,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFF1C2B06),
+                Color(0xFF0B0F0A),
+                Color(0xFF070A06),
+              ],
+            ),
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 5.w),
+            child: Column(
+              children: [
+                SizedBox(height: 8.h),
+                Column(
                   children: [
-                    SizedBox(height: 8.h),
-                    const Align(
-                      alignment: Alignment.topLeft,
-                      child: Icon(Icons.arrow_back, color: Colors.white),
-                    ),
-
-                    Column(
-                      children: [
-                        if (_selectedGymName != null &&
-                            _selectedGymName!.isNotEmpty)
-                          Padding(
-                            padding: EdgeInsets.only(top: 1.h, bottom: 2.h),
-                            child: Text(
-                              'Gym: $_selectedGymName',
-                              style: TextStyle(
-                                color: Color.fromRGBO(148, 246, 8, 1),
-                                fontSize: 16.sp,
-                              ),
-                            ),
+                    if (_selectedGymName != null &&
+                        _selectedGymName!.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(top: 1.h, bottom: 2.h),
+                        child: Text(
+                          'Gym: $_selectedGymName',
+                          style: TextStyle(
+                            color: AppColors.kPrimaryGreen,
+                            fontSize: 16.sp,
                           ),
-                        Image.asset('assets/image/logo_lignin.png'),
-                        SizedBox(height: 1.h),
-                        Text.rich(
+                        ),
+                      ),
+                    Image.asset('assets/image/logo_lignin.png'),
+                    SizedBox(height: 1.h),
+                    Text.rich(
+                      TextSpan(
+                        text: 'Welcome to  ',
+                        style: GoogleFonts.poppins(
+                          textStyle: TextStyle(
+                            fontSize: 22.sp,
+                            fontWeight: FontWeight.normal,
+                            color: Colors.white,
+                          ),
+                        ),
+                        children: [
                           TextSpan(
-                            text: 'Welcome to  ',
+                            text: 'FITNESS',
                             style: GoogleFonts.poppins(
                               textStyle: TextStyle(
                                 fontSize: 22.sp,
                                 fontWeight: FontWeight.normal,
-                                color: Colors.white,
+                                color: AppColors.kPrimaryGreen,
                               ),
                             ),
-                            children: [
-                              TextSpan(
-                                text: 'FITNESS',
-                                style: GoogleFonts.poppins(
-                                  textStyle: TextStyle(
-                                    fontSize: 22.sp,
-                                    fontWeight: FontWeight.normal,
-                                    color:
-                                    const Color.fromRGBO(148, 246, 8, 1),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    Align(
-                      alignment: Alignment.topLeft,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(height: 4.h),
-                          Text(
-                            'Your Email',
-                            style: GoogleFonts.poppins(
-                              textStyle: TextStyle(
-                                fontSize: 17.sp,
-                                color: Colors.white,
-                                fontWeight: FontWeight.normal,
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: 1.h),
-                          CustomTextField(
-                            controller: emailController,
-                            hintText: 'Enter email',
-                            iconAsset: 'assets/image/sms.png',
-                            keyboardType: TextInputType.emailAddress,
-                          ),
-                          SizedBox(height: 2.h),
-                          Text(
-                            'Enter Password',
-                            style: GoogleFonts.poppins(
-                              textStyle: TextStyle(
-                                fontSize: 17.sp,
-                                color: Colors.white,
-                                fontWeight: FontWeight.normal,
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: 1.h),
-                          CustomTextField
-(
-                            controller: passwordController,
-                            hintText: 'Password',
-                            iconAsset: 'assets/image/lock.png',
-                            isPassword: true,
-                          ),
-                          SizedBox(height: 2.h),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                          GestureDetector(
-                          onTap: () {
-                    setState(() {
-                    rememberMe = !rememberMe;
-                    });
-                    },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: const Color.fromRGBO(148, 246, 8, 1),
-                            width: 2,
-                          ),
-                          borderRadius: BorderRadius.circular(5),
-                          color: rememberMe
-                              ? const Color.fromRGBO(148, 246, 8, 1)
-                              : Colors.transparent,
-                        ),
-                        height: 1.8.h,
-                        width: 4.w,
-                        child: rememberMe
-                            ? const Icon(Icons.check, size: 14, color: Colors.black)
-                            : null,
-                      ),
-                    ),
-                                  SizedBox(width: 2.w),
-                                  Text(
-                                    'Keep me logged in',
-                                    style: GoogleFonts.poppins(
-                                      textStyle: TextStyle(
-                                        fontSize: 16.sp,
-                                        color: const Color.fromRGBO(
-                                            255, 255, 255, 0.6),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              GestureDetector(
-                                onTap: () {
-                                  Navigator.of(context)
-                                      .pushNamed(ForgetPassword.routName);
-                                },
-                                child: Text(
-                                  'Forgot password?',
-                                  style: GoogleFonts.poppins(
-                                    textStyle: TextStyle(
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 16.sp,
-                                      color: const Color.fromRGBO(
-                                          148, 246, 8, 1),
-                                      decoration: TextDecoration.underline,
-                                      decorationColor: const Color.fromRGBO(
-                                          148, 246, 8, 1),
-                                      decorationThickness: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
                           ),
                         ],
                       ),
                     ),
-
-                    const Spacer(flex: 2),
-
-                    GestureDetector(
-                      onTap: loading ? null : doLogin,
-                      child: Container(
-                        alignment: Alignment.center,
-                        height: 7.h,
-                        width: 100.w,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(25),
-                          color: const Color.fromRGBO(148, 246, 8, 1),
-                        ),
-                        child: loading
-                            ? const CircularProgressIndicator()
-                            : Text(
-                          'Login',
-                          style: GoogleFonts.poppins(
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(height: 4.h),
+                      Text(
+                        'Your Email',
+                        style: GoogleFonts.poppins(
+                          textStyle: TextStyle(
                             fontSize: 17.sp,
-                            color: Colors.black,
-                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                            fontWeight: FontWeight.normal,
                           ),
                         ),
                       ),
-                    ),
-
-                    const Spacer(flex: 4),
-                  ],
+                      SizedBox(height: 1.h),
+                      AppTextField(
+                        controller: emailController,
+                        hintText: 'Enter email',
+                        iconAsset: 'assets/image/sms.png',
+                        keyboardType: TextInputType.emailAddress,
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        'Enter Password',
+                        style: GoogleFonts.poppins(
+                          textStyle: TextStyle(
+                            fontSize: 17.sp,
+                            color: Colors.white,
+                            fontWeight: FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 1.h),
+                      AppTextField(
+                        controller: passwordController,
+                        hintText: 'Password',
+                        iconAsset: 'assets/image/lock.png',
+                        isPassword: true,
+                      ),
+                      SizedBox(height: 2.h),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              GestureDetector(
+                                onTap: () =>
+                                    setState(() => rememberMe = !rememberMe),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: AppColors.kPrimaryGreen,
+                                      width: 2,
+                                    ),
+                                    borderRadius: BorderRadius.circular(5),
+                                    color: rememberMe
+                                        ? AppColors.kPrimaryGreen
+                                        : Colors.transparent,
+                                  ),
+                                  height: 1.8.h,
+                                  width: 4.w,
+                                  child: rememberMe
+                                      ? const Icon(Icons.check,
+                                      size: 14, color: Colors.black)
+                                      : null,
+                                ),
+                              ),
+                              SizedBox(width: 2.w),
+                              Text(
+                                'Keep me logged in',
+                                style: GoogleFonts.poppins(
+                                  textStyle: TextStyle(
+                                    fontSize: 16.sp,
+                                    color:
+                                    const Color.fromRGBO(255, 255, 255, 0.6),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          GestureDetector(
+                            onTap: () => Navigator.of(context)
+                                .pushNamed(ForgetPassword.routName),
+                            child: Text(
+                              'Forgot password?',
+                              style: GoogleFonts.poppins(
+                                textStyle: TextStyle(
+                                  fontSize: 16.sp,
+                                  color: AppColors.kPrimaryGreen,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: AppColors.kPrimaryGreen,
+                                  decorationThickness: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                const Spacer(flex: 2),
+                GestureDetector(
+                  onTap: loading ? null : doLogin,
+                  child: Container(
+                    alignment: Alignment.center,
+                    height: 7.h,
+                    width: 100.w,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(25),
+                      color: AppColors.kPrimaryGreen,
+                    ),
+                    child: loading
+                        ? const CircularProgressIndicator()
+                        : Text(
+                      'Login',
+                      style: GoogleFonts.poppins(
+                        fontSize: 17.sp,
+                        color: Colors.black,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+                const Spacer(flex: 4),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -26,6 +26,7 @@ class CategoriesContainer extends StatelessWidget{
 
           ),
         ),
+        SizedBox(height: 0.5.h),
         Text(
           title,
           style: GoogleFonts.poppins(

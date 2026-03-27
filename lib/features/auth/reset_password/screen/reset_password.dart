@@ -1,11 +1,12 @@
 import 'dart:async';
 
-import 'package:fitova/features/auth/view/reset_password/screen/check_email.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pinput/pinput.dart';
 
 import 'package:sizer/sizer.dart';
+
+import 'check_email.dart';
 
 class OtpScreen extends StatefulWidget {
   static const String routName = 'OtpScreen';

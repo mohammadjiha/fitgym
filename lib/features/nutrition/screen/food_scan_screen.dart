@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:openfoodfacts/openfoodfacts.dart';
 
-import '../../service/api/food_service.dart';
+import '../../../core/constants/food_scan_controller.dart';
+
 
 
 class NutritionScreen extends StatelessWidget {

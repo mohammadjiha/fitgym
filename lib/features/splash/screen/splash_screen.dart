@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../onboarding_screen/screen/onboarding.dart';
+import '../../onboarding/screen/onboarding.dart' show OnboardingScreen;
+
 
 class SplashScreen extends StatefulWidget {
   static const String routName = 'SplashScreen';

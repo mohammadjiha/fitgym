@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../screen/model/gemini_chat_service.dart';
+
+import '../../../service/api/gemini_chat_service.dart' show GeminiChatService;
 
 class GymChatScreen extends StatefulWidget {
   const GymChatScreen({super.key});

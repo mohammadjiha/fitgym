@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fitova/features/home/screen/food_search.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
 import 'package:http/http.dart' as http;
 import 'package:sizer/sizer.dart';
+
+import '../../nutrition/screen/food_search.dart' show FoodSearchScreen;
 
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});

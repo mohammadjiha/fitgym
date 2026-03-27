@@ -1,4 +1,3 @@
-import 'package:fitova/features/foodsscreen/food_scan_screen.dart';
 import 'package:fitova/features/home/screen/profile_screen.dart';
 import 'package:fitova/features/home/screen/scan_screen.dart';
 import 'package:fitova/features/home/widget/categories_container.dart';
@@ -6,6 +5,7 @@ import 'package:fitova/features/home/widget/daily_commitment_card.dart';
 import 'package:fitova/features/home/widget/popular_traininng_contuner.dart';
 import 'package:fitova/features/home/widget/top_traiers.dart';
 import 'package:fitova/features/home/widget/widget_fitness_journey.dart';
+import 'package:fitova/features/nutrition/screen/food_search.dart';
 import 'package:fitova/features/workout/screen/workout.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -285,7 +285,7 @@ class HomePageScreen1 extends StatelessWidget{
                 ],
               ),
             ),
-            SizedBox(height: 3.h),
+            SizedBox(height: 2.h),
 
             Expanded(
               child: SingleChildScrollView(
@@ -305,6 +305,7 @@ class HomePageScreen1 extends StatelessWidget{
                             ),
                           ),
                         ),
+
                         Text(
                           'See all',
                           style: GoogleFonts.poppins(
@@ -340,7 +341,7 @@ class HomePageScreen1 extends StatelessWidget{
                           ),
                           SizedBox(width: 3.w),
                           GestureDetector(
-                            onTap: (){Navigator.of(context).pushNamed(FoodScanScreen.routName);},
+                            onTap: (){Navigator.of(context).pushNamed(FoodSearchScreen.routName);},
                             child: CategoriesContainer(
                               title: "Nutrition",
                               imageName: 'ni.png',

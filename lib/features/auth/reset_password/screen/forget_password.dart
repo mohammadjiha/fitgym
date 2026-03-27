@@ -1,4 +1,4 @@
-import 'package:fitova/features/auth/view/reset_password/screen/reset_password.dart';
+import 'package:fitova/features/auth/reset_password/screen/reset_password.dart' show OtpScreen;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';

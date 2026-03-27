@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sizer/sizer.dart';
 import '../../../../../core/widgets/snack_bar text_field.dart';
+import '../../../../cache/chchehelper.dart' show CacheHelper;
 import '../../sign_in/screen/signin_screen.dart';
 import '../../../../../core/utils/digits_formatter.dart';
 
@@ -180,10 +181,9 @@ class _EnterGymIdState extends State<EnterGymId> {
                       final gymId = gymDoc.id;
                       final gymName = gymDoc['name'] ?? 'بدون اسم';
                       // حفظ بيانات النادي
-                      final prefs = await SharedPreferences.getInstance();
-                      await prefs.setString('selectedGymId', gymId);
-                      await prefs.setInt('selectedGymCode', gymCode);
-                      await prefs.setString('selectedGymName', gymName);
+                      await CacheHelper.setString('selectedGymId', gymId);
+                      await CacheHelper.setInt('selectedGymCode', gymCode);
+                      await CacheHelper.setString('selectedGymName', gymName);
                       if (!mounted) return;
                       Navigator.of(
                         context,

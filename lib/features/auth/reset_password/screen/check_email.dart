@@ -1,7 +1,8 @@
-import 'package:fitova/features/auth/view/reset_password/screen/create_new_password.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
+
+import 'create_new_password.dart' show CreateNewPassword;
 
 class CheckEmail extends StatelessWidget {
   static const String routName = "CheckEmail";
